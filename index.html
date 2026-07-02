@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>アイプロミス</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+:root{
+  --paper: #ECE4D0;
+  --paper-deep: #E1D6BC;
+  --paper-card: #F4EEDC;
+  --ink: #2A2822;
+  --ink-soft: #6B6555;
+  --ink-faint: #9A9382;
+  --hanko-red: #A6321F;
+  --hanko-red-deep: #7E2417;
+  --rice-green: #5C7A4C;
+  --rice-green-soft: #8FA97C;
+  --gold: #A9822E;
+  --line: rgba(42,40,34,0.14);
+  --shadow: 0 6px 18px rgba(42,40,34,0.14);
+}
+
+*{ box-sizing: border-box; }
+
+html,body{
+  margin:0; padding:0; height:100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Noto Sans JP', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body{
+  background-image:
+    radial-gradient(circle at 15% 8%, rgba(255,255,255,0.35), transparent 45%),
+    radial-gradient(circle at 85% 92%, rgba(0,0,0,0.05), transparent 40%);
+}
+
+#app{
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  position: relative;
+  padding-bottom: 104px;
+  overflow: hidden;
+}
+
+.screen{
+  display:none;
+  animation: fadeIn .25s ease;
+}
+.screen.active{ display:block; }
+
+@keyframes fadeIn{
+  from{ opacity:0; transform: translateY(6px); }
+  to{ opacity:1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .screen{ animation: none; }
+  *{ animation-duration: .001s !important; transition-duration: .001s !important; }
+}
+
+/* ---------- Header ---------- */
+.top{
+  padding: 28px 22px 14px;
+}
+.eyebrow{
+  font-size: 12px;
+  letter-spacing: .12em;
+  color: var(--ink-soft);
+  margin: 0 0 2px;
+}
+h1.brand{
+  font-family: 'Shippori Mincho', serif;
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 18px;
+  letter-spacing: .04em;
+}
+
+.month-nav{
+  display:flex;
+  align-items:center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.month-nav button{
+  background:none; border:none;
+  font-family: 'Shippori Mincho', serif;
+  font-size: 20px;
+  color: var(--ink-soft);
+  cursor:pointer;
+  padding: 4px 10px;
+  border-radius: 8px;
+  transition: background .15s, color .15s;
+}
+.month-nav button:hover{ background: var(--paper-deep); color: var(--ink); }
+.month-nav button:focus-visible{ outline: 2px solid var(--hanko-red); outline-offset: 2px; }
+
+.month-title{
+  font-family: 'Shippori Mincho', serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+
+.month-stat{
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  margin: 0 0 18px;
+}
+.month-stat b{ color: var(--rice-green); font-weight: 700; }
+
+/* ---------- Calendar ---------- */
+.cal-wrap{ padding: 0 22px; }
+
+.weekday-row{
+  display:grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 6px;
+}
+.weekday-row span{
+  text-align:center;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  font-weight: 500;
+}
+.weekday-row span.sun{ color: var(--hanko-red); opacity:.75; }
+.weekday-row span.sat{ color: #3E5C86; opacity:.75; }
+
+.cal-grid{
+  display:grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.day-cell{
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  background: var(--paper-card);
+  border: 1px solid var(--line);
+  display:flex;
+  align-items:flex-start;
+  justify-content:flex-start;
+  padding: 6px 7px;
+  cursor: pointer;
+  overflow:hidden;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.day-cell:hover{ transform: translateY(-1px); box-shadow: var(--shadow); }
+.day-cell:focus-visible{ outline: 2px solid var(--hanko-red); outline-offset: 1px; }
+.day-cell.empty{ background: transparent; border: none; cursor: default; pointer-events:none; }
+.day-cell.future{ color: var(--ink-faint); cursor: default; }
+.day-cell.today{ border: 1.5px solid var(--hanko-red); }
+
+.day-num{
+  font-size: 12.5px;
+  font-weight: 500;
+  position: relative;
+  z-index: 2;
+}
+.day-cell.sun .day-num{ color: var(--hanko-red); opacity:.8;}
+.day-cell.sat .day-num{ color: #3E5C86; opacity:.8;}
+
+.day-fill{
+  position:absolute;
+  left:0; right:0; bottom:0;
+  background: linear-gradient(180deg, rgba(92,122,76,0.18), rgba(92,122,76,0.55));
+  z-index: 1;
+  transition: height .2s ease;
+}
+
+.day-stamp-mini{
+  position:absolute;
+  right: 3px; bottom: 3px;
+  width: 22px; height: 22px;
+  z-index: 2;
+  opacity: .92;
+}
+
+/* ---------- Floating button ---------- */
+.fab-wrap{
+  position: fixed;
+  left: 0; right: 0;
+  bottom: 0;
+  display:flex; justify-content:center;
+  padding: 18px 0 22px;
+  background: linear-gradient(180deg, transparent, var(--paper) 40%);
+  pointer-events: none;
+}
+.fab{
+  pointer-events: all;
+  background: var(--hanko-red);
+  color: #F4EEDC;
+  border: none;
+  border-radius: 999px;
+  padding: 15px 30px;
+  font-family: 'Shippori Mincho', serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  display:flex;
+  align-items:center;
+  gap: 9px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(126,36,23,0.35);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.fab:hover{ transform: translateY(-2px); box-shadow: 0 10px 24px rgba(126,36,23,0.42); }
+.fab:active{ transform: translateY(0) scale(.98); }
+.fab:focus-visible{ outline: 2px solid var(--ink); outline-offset: 3px; }
+.fab svg{ width: 18px; height: 18px; }
+
+/* ---------- Day screen ---------- */
+.day-header{
+  padding: 24px 22px 10px;
+  display:flex;
+  align-items:center;
+  gap: 12px;
+}
+.back-btn{
+  background:none; border:none;
+  font-size: 22px;
+  color: var(--ink-soft);
+  cursor:pointer;
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+.back-btn:hover{ background: var(--paper-deep); }
+.back-btn:focus-visible{ outline: 2px solid var(--hanko-red); outline-offset:2px; }
+
+.day-header h2{
+  font-family:'Shippori Mincho', serif;
+  font-size: 19px;
+  margin: 0;
+  letter-spacing: .04em;
+}
+.day-header .sub{
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.day-empty-msg{
+  margin: 60px 30px;
+  text-align:center;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.promise-list{
+  list-style:none;
+  margin: 8px 0 0;
+  padding: 0 18px;
+}
+
+.promise-item{
+  display:flex;
+  align-items:center;
+  gap: 12px;
+  padding: 14px 12px;
+  margin-bottom: 8px;
+  background: var(--paper-card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  position: relative;
+  transition: background .2s ease;
+}
+.promise-item.stamped{
+  background: #F7F1E1;
+}
+
+.stamp-slot{
+  flex: 0 0 44px;
+  width: 44px; height: 44px;
+  position: relative;
+  cursor: pointer;
+}
+.stamp-slot .placeholder{
+  position:absolute; inset:0;
+  border: 1.5px dashed var(--ink-faint);
+  border-radius: 50%;
+}
+.stamp-slot .hanko{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  opacity:0;
+  transform: scale(0.4) rotate(-14deg);
+}
+.stamp-slot.stamped .placeholder{ opacity:0; }
+.stamp-slot.stamped .hanko{
+  opacity: 1;
+  transform: scale(1) rotate(-6deg);
+  transition: opacity .18s ease, transform .32s cubic-bezier(.34,1.56,.64,1);
+}
+.stamp-slot.stamped.stamp-anim .hanko{
+  animation: stampThump .32s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes stampThump{
+  0%{ opacity:0; transform: scale(2.2) rotate(-6deg); }
+  55%{ opacity:1; transform: scale(0.85) rotate(-6deg); }
+  100%{ opacity:1; transform: scale(1) rotate(-6deg); }
+}
+.stamp-slot:not(.stamped) .hanko{ transition: opacity .12s ease; }
+.stamp-slot:focus-visible{ outline: 2px solid var(--hanko-red); outline-offset: 2px; border-radius: 50%; }
+
+.promise-text{
+  flex: 1;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.promise-item.stamped .promise-text{
+  color: var(--ink-soft);
+}
+.promise-item.stamped .promise-text .done-tag{
+  display:inline-block;
+  margin-left: 7px;
+  font-size: 11px;
+  color: var(--hanko-red);
+  font-weight: 700;
+  letter-spacing: .05em;
+  vertical-align: middle;
+}
+
+.del-btn{
+  flex: 0 0 auto;
+  background:none; border:none;
+  color: var(--ink-faint);
+  font-size: 18px;
+  cursor:pointer;
+  padding: 4px 6px;
+  line-height:1;
+  border-radius: 6px;
+}
+.del-btn:hover{ color: var(--hanko-red); background: rgba(166,50,31,0.08); }
+.del-btn:focus-visible{ outline: 2px solid var(--hanko-red); outline-offset: 1px; }
+
+.add-row{
+  display:flex;
+  gap: 8px;
+  padding: 4px 18px 18px;
+  margin-top: 4px;
+}
+.add-row input{
+  flex:1;
+  border: 1px solid var(--line);
+  background: var(--paper-card);
+  border-radius: 10px;
+  padding: 12px 13px;
+  font-size: 14px;
+  font-family: 'Noto Sans JP', sans-serif;
+  color: var(--ink);
+}
+.add-row input:focus{ outline: 2px solid var(--rice-green-soft); outline-offset:1px; }
+.add-row input::placeholder{ color: var(--ink-faint); }
+.add-row button{
+  background: var(--ink);
+  color: var(--paper);
+  border:none;
+  border-radius: 10px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight:500;
+  cursor:pointer;
+}
+.add-row button:hover{ background: #3d3a30; }
+.add-row button:focus-visible{ outline: 2px solid var(--hanko-red); outline-offset: 2px; }
+
+.day-footer{
+  margin: 14px 18px 0;
+  padding: 16px 18px;
+  background: var(--paper-deep);
+  border-radius: 12px;
+  display:flex;
+  align-items:center;
+  justify-content: space-between;
+}
+.day-footer .label{
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.day-footer .rate{
+  font-family: 'Shippori Mincho', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--rice-green);
+  font-variant-numeric: tabular-nums;
+}
+.day-footer .rate.zero{ color: var(--ink-faint); }
+
+.readonly-note{
+  margin: 2px 18px 14px;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="roughEdge" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="5"/>
+    </filter>
+  </defs>
+</svg>
+
+<div id="app">
+
+  <!-- ===== Calendar Screen ===== -->
+  <section class="screen active" id="screen-calendar">
+    <div class="top">
+      <p class="eyebrow">自分との約束手帳</p>
+      <h1 class="brand">アイプロミス</h1>
+      <div class="month-nav">
+        <button id="prevMonth" aria-label="前の月">←</button>
+        <span class="month-title" id="monthTitle">2026年 7月</span>
+        <button id="nextMonth" aria-label="次の月">→</button>
+      </div>
+      <p class="month-stat" id="monthStat">この月の記録はまだありません</p>
+    </div>
+    <div class="cal-wrap">
+      <div class="weekday-row">
+        <span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+  </section>
+
+  <!-- ===== Day Screen (today or read-only past day) ===== -->
+  <section class="screen" id="screen-day">
+    <div class="day-header">
+      <button class="back-btn" id="backBtn" aria-label="カレンダーへ戻る">←</button>
+      <div>
+        <h2 id="dayTitle">7月3日（金）の約束</h2>
+        <p class="sub" id="daySub">今日の約束</p>
+      </div>
+    </div>
+
+    <div id="dayBody"></div>
+  </section>
+
+</div>
+
+<div class="fab-wrap">
+  <button class="fab" id="todayBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l2.5 2.5L16 9"/></svg>
+    今日の約束
+  </button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const WD = ['日','月','火','水','木','金','土'];
+  const MONTHS_KEY = 'aipromise:promises';
+  const RECORDS_KEY = 'aipromise:daily-records';
+
+  const DEFAULT_PROMISES = [
+    { id: 'p1', text: '朝は6時に起きる。夜は22時に眠る。' },
+    { id: 'p2', text: '資格取得の勉強をする。' },
+    { id: 'p3', text: '学校の課題をやる。' },
+    { id: 'p4', text: '筋トレをする。' },
+    { id: 'p5', text: 'ジョギングをする。' }
+  ];
+
+  let promises = [];
+  let records = {};   // { "YYYY-MM-DD": { ids:[...], completed:[...] } }
+  let viewYear, viewMonth; // viewMonth: 0-indexed
+  let currentDayStr = null;
+  let currentDayEditable = false;
+  let dataReady = false;   // trueになるまでは今日の約束ボタンの操作を待機させる
+
+  const pad2 = n => String(n).padStart(2,'0');
+  const dStr = (y,m,d) => `${y}-${pad2(m+1)}-${pad2(d)}`;
+  const todayObj = () => new Date();
+  const todayStr = () => { const t = todayObj(); return dStr(t.getFullYear(), t.getMonth(), t.getDate()); };
+
+  function uid(){ return 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  // ---------- storage (localStorage: GitHub Pages等の静的ホスティングで動作) ----------
+  const STORAGE_AVAILABLE = (() => {
+    try{
+      const t = '__aipromise_test__';
+      localStorage.setItem(t, '1');
+      localStorage.removeItem(t);
+      return true;
+    }catch(e){
+      return false;
+    }
+  })();
+
+  async function loadAll(){
+    if(!STORAGE_AVAILABLE){
+      promises = DEFAULT_PROMISES.slice();
+      records = {};
+      showStorageWarning();
+      return;
+    }
+    let isFirstRun = false;
+    try{
+      const v = localStorage.getItem(MONTHS_KEY);
+      if(v){ promises = JSON.parse(v); }
+      else { promises = DEFAULT_PROMISES.slice(); isFirstRun = true; }
+    }catch(e){
+      promises = DEFAULT_PROMISES.slice();
+      isFirstRun = true;
+    }
+    if(!promises || promises.length === 0){ promises = DEFAULT_PROMISES.slice(); isFirstRun = true; }
+    if(isFirstRun){ await savePromises(); }
+
+    try{
+      const v = localStorage.getItem(RECORDS_KEY);
+      records = v ? JSON.parse(v) : {};
+    }catch(e){
+      records = {};
+    }
+  }
+
+  async function savePromises(){
+    if(!STORAGE_AVAILABLE) return;
+    try{ localStorage.setItem(MONTHS_KEY, JSON.stringify(promises)); }
+    catch(e){ console.error('約束リストの保存に失敗しました', e); }
+  }
+  async function saveRecords(){
+    if(!STORAGE_AVAILABLE) return;
+    try{ localStorage.setItem(RECORDS_KEY, JSON.stringify(records)); }
+    catch(e){ console.error('記録の保存に失敗しました', e); }
+  }
+
+  function showStorageWarning(){
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#7E2417;color:#F4EEDC;font-size:12px;text-align:center;padding:6px 10px;z-index:99;';
+    el.textContent = 'この端末・ブラウザではデータ保存が利用できません（プライベートブラウジング等の可能性）。記録は保存されません。';
+    document.body.appendChild(el);
+  }
+
+  // ---------- record helpers ----------
+  function ensureTodayRecord(){
+    const ts = todayStr();
+    let rec = records[ts];
+    const activeIds = promises.map(p => p.id);
+    if(!rec){
+      rec = { ids: activeIds.slice(), completed: [] };
+      records[ts] = rec;
+    } else {
+      // sync: add newly created promises, drop ones removed today
+      rec.ids = rec.ids.filter(id => activeIds.includes(id));
+      activeIds.forEach(id => { if(!rec.ids.includes(id)) rec.ids.push(id); });
+      rec.completed = rec.completed.filter(id => rec.ids.includes(id));
+    }
+    return rec;
+  }
+
+  function pctOf(rec){
+    if(!rec || !rec.ids || rec.ids.length === 0) return null;
+    return Math.round((rec.completed.length / rec.ids.length) * 100);
+  }
+
+  // ---------- rendering: calendar ----------
+  function renderCalendar(){
+    document.getElementById('monthTitle').textContent = `${viewYear}年 ${viewMonth+1}月`;
+
+    const grid = document.getElementById('calGrid');
+    grid.innerHTML = '';
+
+    const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+    const ts = todayStr();
+
+    for(let i=0;i<firstWeekday;i++){
+      const cell = document.createElement('div');
+      cell.className = 'day-cell empty';
+      grid.appendChild(cell);
+    }
+
+    let sumPct = 0, countPct = 0;
+
+    for(let d=1; d<=daysInMonth; d++){
+      const dateStrVal = dStr(viewYear, viewMonth, d);
+      const wd = new Date(viewYear, viewMonth, d).getDay();
+      const rec = records[dateStrVal];
+      const pct = pctOf(rec);
+      const isFuture = dateStrVal > ts;
+      const isToday = dateStrVal === ts;
+
+      const cell = document.createElement('div');
+      cell.className = 'day-cell' + (wd===0?' sun':'') + (wd===6?' sat':'') + (isFuture?' future':'') + (isToday?' today':'');
+      cell.tabIndex = 0;
+      cell.setAttribute('role','button');
+      cell.setAttribute('aria-label', `${viewMonth+1}月${d}日`);
+
+      if(pct !== null){
+        const fill = document.createElement('div');
+        fill.className = 'day-fill';
+        fill.style.height = pct + '%';
+        cell.appendChild(fill);
+        sumPct += pct; countPct++;
+      }
+
+      const num = document.createElement('span');
+      num.className = 'day-num';
+      num.textContent = d;
+      cell.appendChild(num);
+
+      if(pct === 100){
+        const mini = document.createElement('div');
+        mini.className = 'day-stamp-mini';
+        mini.innerHTML = stampSVG('済');
+        cell.appendChild(mini);
+      }
+
+      cell.addEventListener('click', () => openDay(dateStrVal));
+      cell.addEventListener('keydown', (e) => { if(e.key==='Enter' || e.key===' '){ e.preventDefault(); openDay(dateStrVal); }});
+
+      grid.appendChild(cell);
+    }
+
+    const statEl = document.getElementById('monthStat');
+    if(countPct === 0){
+      statEl.textContent = 'この月の記録はまだありません';
+    } else {
+      const avg = Math.round(sumPct / countPct);
+      statEl.innerHTML = `この月の平均達成率: <b>${avg}%</b>（記録日数 ${countPct}日）`;
+    }
+  }
+
+  function stampSVG(char){
+    return `<svg class="hanko" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="50" class="hanko-body" fill="var(--hanko-red)" filter="url(#roughEdge)"/>
+      <text x="60" y="78" text-anchor="middle" font-family="'Shippori Mincho',serif" font-weight="700" font-size="52" fill="#F4EEDC">${char}</text>
+    </svg>`;
+  }
+
+  // ---------- rendering: day screen ----------
+  function openDay(dateStrVal){
+    currentDayStr = dateStrVal;
+    currentDayEditable = (dateStrVal === todayStr());
+
+    if(currentDayEditable){ ensureTodayRecord(); saveRecords(); }
+
+    const [y,m,d] = dateStrVal.split('-').map(Number);
+    const wd = WD[new Date(y, m-1, d).getDay()];
+    document.getElementById('dayTitle').textContent = `${m}月${d}日（${wd}）の約束`;
+    document.getElementById('daySub').textContent = currentDayEditable ? '今日の約束' : (dateStrVal > todayStr() ? 'まだ来ていない日です' : '過去の記録');
+
+    renderDayBody();
+    showScreen('screen-day');
+  }
+
+  function renderDayBody(){
+    const body = document.getElementById('dayBody');
+    body.innerHTML = '';
+
+    const rec = records[currentDayStr];
+    const isFuture = currentDayStr > todayStr();
+
+    if(!rec || rec.ids.length === 0){
+      const msg = document.createElement('p');
+      msg.className = 'day-empty-msg';
+      msg.textContent = isFuture
+        ? 'この日はまだ来ていません。今日の約束が来たら記録が始まります。'
+        : 'この日の記録はありません。';
+      body.appendChild(msg);
+      return;
+    }
+
+    const list = document.createElement('ul');
+    list.className = 'promise-list';
+
+    rec.ids.forEach(id => {
+      const p = promises.find(x => x.id === id);
+      const text = p ? p.text : '（削除された約束）';
+      const isStamped = rec.completed.includes(id);
+
+      const li = document.createElement('li');
+      li.className = 'promise-item' + (isStamped ? ' stamped' : '');
+
+      const slot = document.createElement('div');
+      slot.className = 'stamp-slot' + (isStamped ? ' stamped' : '');
+      slot.tabIndex = currentDayEditable ? 0 : -1;
+      slot.setAttribute('role','button');
+      slot.setAttribute('aria-label', isStamped ? '達成済み。タップで取り消す' : '達成する');
+      slot.innerHTML = `<div class="placeholder"></div>${stampSVG('済')}`;
+
+      if(currentDayEditable){
+        slot.addEventListener('click', () => toggleComplete(id, slot, li));
+        slot.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleComplete(id, slot, li); }});
+      }
+      li.appendChild(slot);
+
+      const txt = document.createElement('span');
+      txt.className = 'promise-text';
+      txt.textContent = text;
+      if(isStamped){
+        const tag = document.createElement('span');
+        tag.className = 'done-tag';
+        tag.textContent = '達成済み';
+        txt.appendChild(tag);
+      }
+      li.appendChild(txt);
+
+      if(currentDayEditable){
+        const del = document.createElement('button');
+        del.className = 'del-btn';
+        del.setAttribute('aria-label', '約束を削除');
+        del.textContent = '×';
+        del.addEventListener('click', (e) => { e.stopPropagation(); deletePromise(id); });
+        li.appendChild(del);
+      }
+
+      list.appendChild(li);
+    });
+
+    body.appendChild(list);
+
+    if(currentDayEditable){
+      const addRow = document.createElement('div');
+      addRow.className = 'add-row';
+      addRow.innerHTML = `
+        <input type="text" id="newPromiseInput" placeholder="新しい約束を入力…" maxlength="60">
+        <button id="addPromiseBtn">追加</button>
+      `;
+      body.appendChild(addRow);
+    } else if(!isFuture) {
+      const note = document.createElement('p');
+      note.className = 'readonly-note';
+      note.textContent = '過去の記録は閲覧のみです。';
+      body.appendChild(note);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'day-footer';
+    const pct = pctOf(rec);
+    footer.innerHTML = `
+      <span class="label">達成 ${rec.completed.length}/${rec.ids.length}</span>
+      <span class="rate ${pct===0?'zero':''}">${pct}%</span>
+    `;
+    body.appendChild(footer);
+
+    if(currentDayEditable){
+      const input = document.getElementById('newPromiseInput');
+      const btn = document.getElementById('addPromiseBtn');
+      btn.addEventListener('click', () => addPromiseFromInput(input));
+      input.addEventListener('keydown', e => { if(e.key === 'Enter'){ addPromiseFromInput(input); }});
+    }
+  }
+
+  async function toggleComplete(id, slotEl, liEl){
+    const rec = records[currentDayStr];
+    const idx = rec.completed.indexOf(id);
+    if(idx === -1){
+      rec.completed.push(id);
+      slotEl.classList.add('stamped','stamp-anim');
+      liEl.classList.add('stamped');
+      setTimeout(() => slotEl.classList.remove('stamp-anim'), 350);
+    } else {
+      rec.completed.splice(idx,1);
+      slotEl.classList.remove('stamped');
+      liEl.classList.remove('stamped');
+    }
+    await saveRecords();
+    renderDayBody();
+  }
+
+  async function addPromiseFromInput(input){
+    const text = input.value.trim();
+    if(!text) return;
+    const p = { id: uid(), text };
+    promises.push(p);
+    await savePromises();
+    const rec = ensureTodayRecord();
+    if(!rec.ids.includes(p.id)) rec.ids.push(p.id);
+    await saveRecords();
+    input.value = '';
+    renderDayBody();
+    renderCalendar();
+  }
+
+  async function deletePromise(id){
+    promises = promises.filter(p => p.id !== id);
+    await savePromises();
+    const rec = records[currentDayStr];
+    if(rec){
+      rec.ids = rec.ids.filter(x => x !== id);
+      rec.completed = rec.completed.filter(x => x !== id);
+    }
+    await saveRecords();
+    renderDayBody();
+    renderCalendar();
+  }
+
+  // ---------- navigation ----------
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  document.getElementById('prevMonth').addEventListener('click', () => {
+    viewMonth--; if(viewMonth < 0){ viewMonth = 11; viewYear--; }
+    renderCalendar();
+  });
+  document.getElementById('nextMonth').addEventListener('click', () => {
+    viewMonth++; if(viewMonth > 11){ viewMonth = 0; viewYear++; }
+    renderCalendar();
+  });
+  document.getElementById('backBtn').addEventListener('click', () => {
+    renderCalendar();
+    showScreen('screen-calendar');
+  });
+  document.getElementById('todayBtn').addEventListener('click', () => {
+    if(!dataReady){
+      // ストレージ読み込み完了前に押された場合、完了を待ってから遷移する
+      const check = setInterval(() => {
+        if(dataReady){ clearInterval(check); openDay(todayStr()); }
+      }, 30);
+      return;
+    }
+    openDay(todayStr());
+  });
+
+  // ---------- init ----------
+  async function init(){
+    await loadAll();
+    const t = todayObj();
+    viewYear = t.getFullYear();
+    viewMonth = t.getMonth();
+    ensureTodayRecord();
+    await saveRecords();
+    renderCalendar();
+    dataReady = true;
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
